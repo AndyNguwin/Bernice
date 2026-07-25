@@ -4,7 +4,7 @@ from math import ceil
 from app.models.dropResult import DropResult
 from infra.db.postgres_repository import PostgresRepository
 
-cooldown_seconds = 180
+cooldown_seconds = 90
 
 class DropOnCooldown(Exception):
     def __init__(self, remaining_seconds: int):

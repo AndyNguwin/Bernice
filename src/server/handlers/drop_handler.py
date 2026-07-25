@@ -25,7 +25,7 @@ async def drop_handler(
         await edit_deferred_message(
             application_id,
             interaction_token,
-            {"content": f"<@{user_id}> you can drop again in {wait_time}."},
+            {"content": f"<@{user_id}> you can drop again in `{wait_time}`."},
             interaction_id=interaction_id,
             interaction_name="drop",
         )
