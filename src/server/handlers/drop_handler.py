@@ -1,7 +1,13 @@
 from app.services.drop import DropOnCooldown, drop_card
 from infra.db.postgres_repository import PostgresRepository
 from infra.discord.client import edit_deferred_message
+import os
+from dotenv import load_dotenv
 
+load_dotenv()
+GUILD = os.getenv("GUILD")
+if not GUILD:
+    GUILD = None
 
 async def drop_handler(
     application_id: str,
@@ -9,9 +15,10 @@ async def drop_handler(
     user_id: int,
     repository: PostgresRepository,
     interaction_id: str | None = None,
+    guild_id: str | None = None,
 ):
     try:
-        drop_result = await drop_card(user_id, repository=repository)
+        drop_result = await drop_card(user_id, repository=repository, guild_id=guild_id)
     except DropOnCooldown as e:
         minutes, seconds = divmod(e.remaining_seconds, 60)
         wait_time = f"{minutes}m {seconds}s" if minutes else f"{seconds}s"

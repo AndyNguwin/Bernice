@@ -12,7 +12,7 @@ class DropOnCooldown(Exception):
         super().__init__(f"Drop is on cooldown for {remaining_seconds} seconds")
 
 
-async def drop_card(user_id: int, repository: PostgresRepository) -> DropResult:
+async def drop_card(user_id: int, repository: PostgresRepository, guild_id: str = None) -> DropResult:
     now = datetime.now(timezone.utc)
     last_drop = await repository.get_last_drop(user_id)
 
@@ -22,7 +22,7 @@ async def drop_card(user_id: int, repository: PostgresRepository) -> DropResult:
             remaining_seconds = ceil((cooldown_ready_at - now).total_seconds())
             raise DropOnCooldown(remaining_seconds)
 
-    card = await repository.get_random_idol_card()
+    card = await repository.get_random_idol_card(guild_id)
     total_print_count, quantity = await repository.grant_drop(user_id, card.idol_card_id)
     await repository.set_last_drop(user_id, now)
 
