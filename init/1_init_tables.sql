@@ -51,5 +51,11 @@ CREATE TABLE IF NOT EXISTS rarity_rates (
     rate NUMERIC(5, 4) NOT NULL CHECK (rate >= 0 AND rate <= 1)
 );
 
+CREATE TABLE IF NOT EXISTS user_cooldowns (
+    user_id BIGINT PRIMARY KEY,
+    last_drop TIMESTAMPTZ NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES "user"(discord_id) ON DELETE CASCADE
+);
+
 CREATE INDEX IF NOT EXISTS idx_user_inventory_user ON user_inventory(user_id);
 CREATE INDEX IF NOT EXISTS idx_idol_card_public_code ON idol_card(public_code);

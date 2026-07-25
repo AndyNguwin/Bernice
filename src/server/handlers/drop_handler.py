@@ -1,4 +1,4 @@
-from app.services.drop import drop_card
+from app.services.drop import DropOnCooldown, drop_card
 from infra.db.postgres_repository import PostgresRepository
 from infra.discord.client import edit_deferred_message
 
@@ -10,7 +10,19 @@ async def drop_handler(
     repository: PostgresRepository,
     interaction_id: str | None = None,
 ):
-    drop_result = await drop_card(user_id, repository=repository)
+    try:
+        drop_result = await drop_card(user_id, repository=repository)
+    except DropOnCooldown as e:
+        minutes, seconds = divmod(e.remaining_seconds, 60)
+        wait_time = f"{minutes}m {seconds}s" if minutes else f"{seconds}s"
+        await edit_deferred_message(
+            application_id,
+            interaction_token,
+            {"content": f"<@{user_id}> you can drop again in {wait_time}."},
+            interaction_id=interaction_id,
+            interaction_name="drop",
+        )
+        return
 
     content = {
         "content": f"<@{user_id}>'s drop result!",

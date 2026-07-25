@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Dict, List, Tuple, Optional
 import os
 from dotenv import load_dotenv
@@ -281,3 +282,37 @@ class PostgresRepository:
                 )
             except Exception as e:
                 raise RuntimeError("Error while viewing a card", e)
+
+    async def get_last_drop(self, user_id: int) -> Optional[datetime]:
+        pool = self._check_pool_initialized()
+
+        async with pool.acquire() as connection:
+            try:
+                return await connection.fetchval(
+                    """
+                    SELECT last_drop
+                    FROM user_cooldowns
+                    WHERE user_id = $1
+                    """,
+                    user_id,
+                )
+            except Exception as e:
+                raise RuntimeError("Error while getting last drop cooldown", e)
+
+    async def set_last_drop(self, user_id: int, last_drop: datetime) -> None:
+        pool = self._check_pool_initialized()
+
+        async with pool.acquire() as connection:
+            try:
+                await connection.execute(
+                    """
+                    INSERT INTO user_cooldowns (user_id, last_drop)
+                    VALUES ($1, $2)
+                    ON CONFLICT (user_id)
+                    DO UPDATE SET last_drop = EXCLUDED.last_drop
+                    """,
+                    user_id,
+                    last_drop,
+                )
+            except Exception as e:
+                raise RuntimeError("Error while setting last drop cooldown", e)
