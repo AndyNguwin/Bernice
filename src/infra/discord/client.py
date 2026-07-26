@@ -1,7 +1,13 @@
 import logging
 import re
-
 import httpx
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
+DISCORD_BOT_TOKEN = os.getenv("DISCORD_TOKEN")
+if not DISCORD_BOT_TOKEN:
+    raise RuntimeError("DISCORD_TOKEN is not set")
 
 logger = logging.getLogger(__name__)
 
@@ -92,3 +98,23 @@ async def edit_deferred_message(
                 response.headers.get("Server"),
                 response.headers.get("CF-RAY"),
             )
+        
+async def send_channel_message(channel_id: int, content: dict) -> None:
+    url = f"https://discord.com/api/v10/channels/{channel_id}/messages"
+    # uses authorization header unlike edit deferred message which had the interaction token in the url for authorization/authentication
+    headers = {
+        "Authorization": f"Bot {DISCORD_BOT_TOKEN}",
+    }
+
+    async with httpx.AsyncClient() as client:
+        response = await client.post(url, json=content, headers=headers)
+        try:
+            response.raise_for_status()
+        except httpx.HTTPStatusError:
+            logger.exception(
+                "Discord POST failed for channel_id=%s status=%s body=%s",
+                channel_id,
+                response.status_code,
+                _condense_error_body(response),
+            )
+            raise

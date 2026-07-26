@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Dict, List, Tuple, Optional
 import os
 from dotenv import load_dotenv
@@ -327,3 +327,59 @@ class PostgresRepository:
                 )
             except Exception as e:
                 raise RuntimeError("Error while setting last drop cooldown", e)
+    
+    async def upsert_drop_reminder(self, user_id: int, channel_id: int, remind_at: datetime) -> None:
+        pool = self._check_pool_initialized()
+
+        async with pool.acquire() as connection:
+            try:
+                await connection.execute(
+                    """
+                    INSERT INTO drop_reminders (user_id, channel_id, remind_at)
+                    VALUES ($1, $2, $3)
+                    ON CONFLICT (user_id)
+                    DO UPDATE SET 
+                        channel_id = EXCLUDED.channel_id,
+                        remind_at = EXCLUDED.remind_at
+                    """,
+                    user_id,
+                    channel_id,
+                    remind_at
+                )
+            except Exception as e:
+                raise RuntimeError("Error while updating drop reminder", e)
+    
+    async def get_due_drop_reminders(self) -> List[Tuple[int, int]]:
+        now = datetime.now(timezone.utc)
+        pool = self._check_pool_initialized()
+        async with pool.acquire() as connection:
+            try:
+                rows = await connection.fetch(
+                    """
+                    SELECT user_id, channel_id
+                    FROM drop_reminders
+                    WHERE remind_at <= $1
+                    ORDER BY remind_at
+                    """,
+                    now
+                )
+                
+                return [(row["user_id"], row["channel_id"]) for row in rows]
+
+            except Exception as e:
+                raise RuntimeError("Error while retrieving due drop reminders", e)
+
+    async def delete_drop_reminders(self, user_ids: List[int]) -> None:
+        pool = self._check_pool_initialized()
+        async with pool.acquire() as connection:
+            for user_id in user_ids:
+                try:
+                    await connection.execute(
+                        """
+                        DELETE FROM drop_reminders
+                        WHERE user_id = $1
+                        """,
+                        user_id
+                    )
+                except Exception as e:
+                    raise RuntimeError("Error while deleting due drop reminders", e)

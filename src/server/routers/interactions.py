@@ -56,12 +56,21 @@ async def interactions(request: Request, background_tasks: BackgroundTasks):
         try:
             command = payload["data"]["name"]
             interaction_name = command
-            guild_id = payload["guild_id"]
-            print(f"Guild ID: {guild_id}")
-        except (KeyError, TypeError):
+        except (KeyError, TypeError, ValueError):
             raise HTTPException(400, "Missing field: payload['data']['name']")
 
         if command == "drop":
+            guild_id = payload.get("guild_id")
+            print(f"Guild ID: {guild_id}")
+
+            channel_id = None
+            channel_id_raw = payload.get("channel_id")
+            try:
+                if channel_id_raw is not None:
+                    channel_id = int(channel_id_raw)
+            except (TypeError, ValueError):
+                pass
+
             # return await drop_handler(user_id, repository)
             if GUILD and guild_id == GUILD:
                 background_tasks.add_task(
@@ -69,6 +78,7 @@ async def interactions(request: Request, background_tasks: BackgroundTasks):
                     application_id,
                     interaction_token,
                     user_id,
+                    channel_id,
                     repository,
                     interaction_id=interaction_id,
                     guild_id=GUILD
@@ -79,6 +89,7 @@ async def interactions(request: Request, background_tasks: BackgroundTasks):
                     application_id,
                     interaction_token,
                     user_id,
+                    channel_id,
                     repository,
                     interaction_id=interaction_id
                 )
@@ -111,6 +122,7 @@ async def interactions(request: Request, background_tasks: BackgroundTasks):
         elif command == "status":
             return await status_handler(user_id, response_type=4)
         
+        # RETURNS A DEFERRED MESSAGE TO BE EDITED BY BACKGROUND WORKER
         return {"type": 5}
         
     elif interaction_type == 3: # Component clicks (like buttons)

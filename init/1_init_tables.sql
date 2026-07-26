@@ -57,5 +57,13 @@ CREATE TABLE IF NOT EXISTS user_cooldowns (
     FOREIGN KEY (user_id) REFERENCES "user"(discord_id) ON DELETE CASCADE
 );
 
+CREATE TABLE IF NOT EXISTS drop_reminders (
+    user_id BIGINT PRIMARY KEY,
+    channel_id BIGINT NOT NULL,
+    remind_at TIMESTAMPTZ NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES "user"(discord_id) ON DELETE CASCADE
+);
+
 CREATE INDEX IF NOT EXISTS idx_user_inventory_user ON user_inventory(user_id);
 CREATE INDEX IF NOT EXISTS idx_idol_card_public_code ON idol_card(public_code);
+CREATE INDEX IF NOT EXISTS idx_drop_reminders_due ON drop_reminders(remind_at);

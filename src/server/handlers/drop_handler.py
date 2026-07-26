@@ -13,12 +13,13 @@ async def drop_handler(
     application_id: str,
     interaction_token: str,
     user_id: int,
+    channel_id: int | None,
     repository: PostgresRepository,
     interaction_id: str | None = None,
     guild_id: str | None = None,
 ):
     try:
-        drop_result = await drop_card(user_id, repository=repository, guild_id=guild_id)
+        drop_result = await drop_card(user_id, repository=repository, guild_id=guild_id, channel_id=channel_id)
     except DropOnCooldown as e:
         minutes, seconds = divmod(e.remaining_seconds, 60)
         wait_time = f"{minutes}m {seconds}s" if minutes else f"{seconds}s"
